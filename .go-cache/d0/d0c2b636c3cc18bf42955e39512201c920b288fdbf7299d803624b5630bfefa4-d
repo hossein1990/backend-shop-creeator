@@ -1,0 +1,6 @@
+./admin_access.go
+./admin_list.go
+./admin_update.go
+./login.go
+./register.go
+./repository.go

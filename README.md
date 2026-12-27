@@ -27,6 +27,7 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/00
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000002_users.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000003_users_account_fields.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000004_user_sessions.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000005_numeric_user_type.up.sql
 ```
 
 The `stores` table identifies each shop in the platform. Future shop-owned
@@ -45,17 +46,33 @@ and find one by mobile using a PostgreSQL-backed `*sql.DB`. Mobile numbers
 must be supplied in international format, such as `+989121234567`.
 The users migration can also be applied independently on an empty database.
 Store membership will reference user IDs separately from account identity.
-### Login
+### Registration and login
+
+Send `mobile`, `first_name`, `last_name`, and `password` as JSON to
+`POST /api/auth/register`. Use an international mobile number and a
+password of at least 8 characters and at most 72 bytes. The two names
+are stored together in `full_name`. A successful request returns
+`201 Created` with an active account.
 
 After applying the sessions migration, send a JSON body to
 `POST /api/auth/login` with `mobile` in international format and `password`.
 The account must be active and have a bcrypt hash in `password_hash`.
 Successful login returns a bearer token that expires after 24 hours.
-Only the token digest is stored. Protected routes and session validation
-are not wired yet.
+Only the token digest is stored.
 
-Accounts default to `type_user = 'user'` and `active = false`. The
-`admin` type is platform-wide, separate from future store roles.
+`GET /api/admin/users?limit=25&offset=0` lists users, newest first. Send
+`Authorization: Bearer <access_token>` from an active administrator account.
+Missing or invalid sessions and non-admin accounts receive HTTP 403.
+The response contains `users`, `limit`, `offset`, and `has_more`.
+
+`PATCH /api/admin/users/{id}` uses the same administrator authorization.
+Send any of `full_name`, `mobile`, `user_type` (0 or 1), and `active`
+in a JSON object. The response is the updated user. A missing user
+returns HTTP 404, and a duplicate mobile returns HTTP 409.
+
+The database defaults to `user_type = 0` (regular user) and `active = false`.
+Registration explicitly sets `active = true` and uses the default user type.
+The value `1` identifies platform administrators, separate from future store roles.
 Credentials and activation challenges are stored as hashes. An activation
 hash and its expiration must be set or cleared together. Password hashes
 can be null for accounts without password sign-in.

@@ -32,7 +32,14 @@ func run() error {
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/auth/login", users.NewRepository(db).Login)
+	userRepository := users.NewRepository(db)
+	mux.HandleFunc("POST /api/auth/login", userRepository.Login)
+	mux.HandleFunc("POST /api/auth/register", userRepository.Register)
+	mux.HandleFunc("GET /api/admin/access", userRepository.RequireAdmin(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	mux.HandleFunc("GET /api/admin/users", userRepository.RequireAdmin(userRepository.ListUsers))
+	mux.HandleFunc("PATCH /api/admin/users/{id}", userRepository.RequireAdmin(userRepository.UpdateUser))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte("{\"status\":\"ok\"}\n"))
