@@ -1,0 +1,61 @@
+# Avin Style backend
+
+Run the API from this directory with Go 1.22 or later. In PowerShell,
+set the connection string for your local PostgreSQL instance:
+
+```powershell
+$env:DATABASE_URL = 'postgres://postgres:YOUR_PASSWORD@127.0.0.1:5432/shop_createro?sslmode=disable'
+go run ./cmd/api
+```
+
+Replace the example credentials with your PostgreSQL credentials. URL-encode
+reserved characters in the password. Use `sslmode=disable` only for local
+development.
+
+The default address is `http://127.0.0.1:8080`. Set `API_ADDR` to change it.
+Startup verifies the database connection. `GET /healthz` checks the HTTP
+process, and `GET /readyz` checks whether PostgreSQL is reachable.
+Apply migrations separately.
+
+## Database
+
+The SQL migrations target PostgreSQL 13 or later. Apply the first migration
+to a dedicated development database:
+
+```sh
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000001_stores.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000002_users.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000003_users_account_fields.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000004_user_sessions.up.sql
+```
+
+The `stores` table identifies each shop in the platform. Future shop-owned
+tables will carry a `store_id`, and relationships between shop-owned rows
+must preserve that store boundary. The first migration makes shop slugs
+globally unique and stores new shops in draft status.
+
+Membership, authentication, and authorization will be added before exposing
+store management endpoints. Use the down migration only when dropping the
+stores table and its data is intentional.
+
+## Users
+
+`internal/users` owns the platform-wide user record. It can create a user
+and find one by mobile using a PostgreSQL-backed `*sql.DB`. Mobile numbers
+must be supplied in international format, such as `+989121234567`.
+The users migration can also be applied independently on an empty database.
+Store membership will reference user IDs separately from account identity.
+### Login
+
+After applying the sessions migration, send a JSON body to
+`POST /api/auth/login` with `mobile` in international format and `password`.
+The account must be active and have a bcrypt hash in `password_hash`.
+Successful login returns a bearer token that expires after 24 hours.
+Only the token digest is stored. Protected routes and session validation
+are not wired yet.
+
+Accounts default to `type_user = 'user'` and `active = false`. The
+`admin` type is platform-wide, separate from future store roles.
+Credentials and activation challenges are stored as hashes. An activation
+hash and its expiration must be set or cleared together. Password hashes
+can be null for accounts without password sign-in.
