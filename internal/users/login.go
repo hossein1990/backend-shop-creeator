@@ -46,11 +46,11 @@ func (r *Repository) Login(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	var id, fullName string
+	var id, fullName, email string
 	var hash sql.NullString
 	var active bool
-	const lookup = `SELECT id, full_name, password_hash, active FROM users WHERE mobile = $1`
-	err := r.db.QueryRowContext(req.Context(), lookup, input.Mobile).Scan(&id, &fullName, &hash, &active)
+	const lookup = `SELECT id, full_name, COALESCE(email, ''), password_hash, active FROM users WHERE mobile = $1`
+	err := r.db.QueryRowContext(req.Context(), lookup, input.Mobile).Scan(&id, &fullName, &email, &hash, &active)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		internalError(err)
 		return
@@ -84,6 +84,6 @@ func (r *Repository) Login(w http.ResponseWriter, req *http.Request) {
 		"access_token": token,
 		"token_type":   "Bearer",
 		"expires_at":   expiresAt,
-		"user":         map[string]string{"full_name": fullName, "mobile": input.Mobile},
+		"user":         map[string]string{"full_name": fullName, "mobile": input.Mobile, "email": email},
 	})
 }

@@ -28,6 +28,7 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/00
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000003_users_account_fields.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000004_user_sessions.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000005_numeric_user_type.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000006_users_email.up.sql
 ```
 
 The `stores` table identifies each shop in the platform. Future shop-owned
@@ -59,6 +60,11 @@ After applying the sessions migration, send a JSON body to
 The account must be active and have a bcrypt hash in `password_hash`.
 Successful login returns a bearer token that expires after 24 hours.
 Only the token digest is stored.
+
+`PATCH /api/auth/profile` accepts a bearer token from the account owner.
+Send `first_name` and `last_name` together to change the stored full name.
+Send `email` to update it, or an empty string to remove it. The response
+contains the updated `full_name`, `mobile`, and `email`.
 
 `GET /api/admin/users?limit=25&offset=0` lists users, newest first. Send
 `Authorization: Bearer <access_token>` from an active administrator account.
