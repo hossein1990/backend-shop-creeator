@@ -35,6 +35,7 @@ func run() error {
 	userRepository := users.NewRepository(db)
 	mux.HandleFunc("POST /api/auth/login", userRepository.Login)
 	mux.HandleFunc("POST /api/auth/register", userRepository.Register)
+	mux.HandleFunc("PATCH /api/auth/password", userRepository.ChangePassword)
 	mux.HandleFunc("GET /api/admin/access", userRepository.RequireAdmin(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
