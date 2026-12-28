@@ -46,7 +46,8 @@ func (r *Repository) Login(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	var id, fullName, email string
+	var id int64
+	var fullName, email string
 	var hash sql.NullString
 	var active bool
 	const lookup = `SELECT id, full_name, COALESCE(email, ''), password_hash, active FROM users WHERE mobile = $1`

@@ -7,13 +7,11 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/lib/pq"
 )
-
-var userIDPattern = regexp.MustCompile(`^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$`)
 
 func (r *Repository) UpdateUser(w http.ResponseWriter, req *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -22,8 +20,8 @@ func (r *Repository) UpdateUser(w http.ResponseWriter, req *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": code})
 	}
 
-	id := req.PathValue("id")
-	if !userIDPattern.MatchString(id) {
+	id, parseErr := strconv.ParseInt(req.PathValue("id"), 10, 64)
+	if parseErr != nil || id < 1 {
 		fail(http.StatusBadRequest, "invalid_user_id")
 		return
 	}

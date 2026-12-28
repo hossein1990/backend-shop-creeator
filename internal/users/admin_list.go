@@ -9,7 +9,7 @@ import (
 )
 
 type adminUserRow struct {
-	ID        string    `json:"id"`
+	ID        int64     `json:"id"`
 	FullName  string    `json:"full_name"`
 	Mobile    string    `json:"mobile"`
 	UserType  int16     `json:"user_type"`

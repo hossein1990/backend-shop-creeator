@@ -37,7 +37,7 @@ func (r *Repository) ChangePassword(w http.ResponseWriter, req *http.Request) {
 		FROM user_sessions AS session
 		JOIN users AS account ON account.id = session.user_id
 		WHERE session.token_hash = $1 AND session.expires_at > now() AND account.active`
-	var id string
+	var id int64
 	err := r.db.QueryRowContext(req.Context(), lookup, digest[:]).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		fail(http.StatusUnauthorized, "invalid_session")

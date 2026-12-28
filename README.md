@@ -29,6 +29,8 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/00
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000004_user_sessions.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000005_numeric_user_type.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000006_users_email.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000007_user_addresses.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000008_numeric_user_id.up.sql
 ```
 
 The `stores` table identifies each shop in the platform. Future shop-owned
@@ -47,6 +49,9 @@ and find one by mobile using a PostgreSQL-backed `*sql.DB`. Mobile numbers
 must be supplied in international format, such as `+989121234567`.
 The users migration can also be applied independently on an empty database.
 Store membership will reference user IDs separately from account identity.
+Migration 000008 replaces user UUIDs with numeric IDs and remaps existing
+sessions and addresses. Apply it in one transaction. Restoring the original
+UUID identifiers requires a database backup.
 ### Registration and login
 
 Send `mobile`, `first_name`, `last_name`, and `password` as JSON to

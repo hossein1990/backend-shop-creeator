@@ -20,7 +20,7 @@ var (
 )
 
 type User struct {
-	ID        string
+	ID        int64
 	FullName  string
 	Mobile    string
 	UserType  int16
