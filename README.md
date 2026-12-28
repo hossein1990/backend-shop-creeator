@@ -31,6 +31,8 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/00
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000006_users_email.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000007_user_addresses.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000008_numeric_user_id.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000009_product_categories.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000010_categories_without_store.up.sql
 ```
 
 The `stores` table identifies each shop in the platform. Future shop-owned
@@ -81,6 +83,22 @@ and addresses owned by another user both return HTTP 404.
 ID and name. Only an active administrator session can use this endpoint.
 `PATCH /api/admin/addresses/{id}` lets administrators edit a saved address
 using the same fields as the account address endpoint.
+
+`GET /api/admin/categories?limit=50&offset=0` lists product categories.
+Categories are global and their slugs are unique. The endpoint requires an
+active administrator session.
+`POST /api/admin/categories` creates a category. Send `name` and `slug`,
+with optional `parent_id`, `description`, and `image_url`. Omit
+`parent_id` or send null for a top-level category. A successful response
+is HTTP 201. Duplicate slugs return 409 and a missing parent returns 404.
+For local file selection, `image_url` also accepts a JPEG or PNG base64
+data URL with up to 1 MiB decoded. The response exposes the saved image
+via `/api/category-images/{id}`.
+`PUT /api/admin/categories/{id}` updates category details using the same
+fields. Send `parent_id: null` for a root category. Omit `image_url` to
+keep the current image or send an empty string to remove it.
+`DELETE /api/admin/categories/{id}` deletes a category and returns HTTP
+204. A category with child categories returns HTTP 409.
 
 `GET /api/admin/users?limit=25&offset=0` lists users, newest first. Send
 `Authorization: Bearer <access_token>` from an active administrator account.
