@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"avin-style/backend/internal/addresses"
 	"avin-style/backend/internal/database"
 	"avin-style/backend/internal/health"
 	"avin-style/backend/internal/users"
@@ -33,7 +34,9 @@ func run() error {
 	}
 
 	mux := http.NewServeMux()
-	users.NewRepository(db).RegisterRoutes(mux)
+	userRepository := users.NewRepository(db)
+	userRepository.RegisterRoutes(mux)
+	addresses.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 	health.RegisterRoutes(mux, db)
 
 	server := &http.Server{

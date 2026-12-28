@@ -71,6 +71,17 @@ Send `first_name` and `last_name` together to change the stored full name.
 Send `email` to update it, or an empty string to remove it. The response
 contains the updated `full_name`, `mobile`, and `email`.
 
+`PATCH /api/account/addresses/{id}` edits an address owned by the active
+bearer session. Send any of `recipient_name`, `recipient_mobile`,
+`province`, `city`, `postal_code`, `address_line`, and `is_default`.
+The recipient mobile uses the international format. Missing addresses
+and addresses owned by another user both return HTTP 404.
+
+`GET /api/admin/addresses` lists saved addresses with their account owner's
+ID and name. Only an active administrator session can use this endpoint.
+`PATCH /api/admin/addresses/{id}` lets administrators edit a saved address
+using the same fields as the account address endpoint.
+
 `GET /api/admin/users?limit=25&offset=0` lists users, newest first. Send
 `Authorization: Bearer <access_token>` from an active administrator account.
 Missing or invalid sessions and non-admin accounts receive HTTP 403.
