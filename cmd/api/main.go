@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"avin-style/backend/internal/addresses"
+	"avin-style/backend/internal/brands"
 	"avin-style/backend/internal/categories"
 	"avin-style/backend/internal/database"
 	"avin-style/backend/internal/health"
@@ -38,6 +39,7 @@ func run() error {
 	userRepository := users.NewRepository(db)
 	userRepository.RegisterRoutes(mux)
 	addresses.RegisterRoutes(mux, db, userRepository.RequireAdmin)
+	brands.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 	categories.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 	health.RegisterRoutes(mux, db)
 

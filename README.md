@@ -33,6 +33,7 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/00
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000008_numeric_user_id.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000009_product_categories.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000010_categories_without_store.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000011_brands.up.sql
 ```
 
 The `stores` table identifies each shop in the platform. Future shop-owned
@@ -99,6 +100,17 @@ fields. Send `parent_id: null` for a root category. Omit `image_url` to
 keep the current image or send an empty string to remove it.
 `DELETE /api/admin/categories/{id}` deletes a category and returns HTTP
 204. A category with child categories returns HTTP 409.
+
+`GET /api/admin/brands?limit=50&offset=0` lists brands. It requires an
+active administrator session and returns `brands`, `limit`, `offset`
+and `has_more`.
+`POST /api/admin/brands` creates a brand for an active administrator. Send
+`name_fa` and `slug`, with optional `name_en`, `logo_text`, `description`,
+and `status` (defaults to `active`). Duplicate slugs return HTTP 409.
+`PUT /api/admin/brands/{id}` edits a brand using the same fields and
+returns the updated row. A missing brand returns HTTP 404.
+`DELETE /api/admin/brands/{id}` deletes a brand and returns HTTP 204.
+A missing brand returns HTTP 404 and a referenced brand returns HTTP 409.
 
 `GET /api/admin/users?limit=25&offset=0` lists users, newest first. Send
 `Authorization: Bearer <access_token>` from an active administrator account.
