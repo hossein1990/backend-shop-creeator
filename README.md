@@ -35,6 +35,9 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/00
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000010_categories_without_store.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000011_brands.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000012_product_attributes.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000013_products.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000014_product_codes_and_discounts.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000015_product_soft_delete.up.sql
 ```
 
 The `stores` table identifies each shop in the platform. Future shop-owned

@@ -18,7 +18,8 @@ const maxImageBytes = 1 << 20
 const imageURLColumn = `CASE WHEN starts_with(image_url, 'data:')
 	THEN '/api/category-images/' || id::text || '?v=' || xmin::text ELSE image_url END`
 
-func decodeCategoryImage(value string) ([]byte, string, bool) {
+// DecodeImage validates a JPEG or PNG data URL accepted by the image APIs.
+func DecodeImage(value string) ([]byte, string, bool) {
 	header, raw, ok := strings.Cut(value, ",")
 	if !ok || (header != "data:image/jpeg;base64" && header != "data:image/png;base64") ||
 		len(raw) > base64.StdEncoding.EncodedLen(maxImageBytes) {
@@ -53,7 +54,7 @@ func serveCategoryImage(db *sql.DB, w http.ResponseWriter, req *http.Request) {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
-	data, contentType, ok := decodeCategoryImage(value)
+	data, contentType, ok := DecodeImage(value)
 	if !ok {
 		http.NotFound(w, req)
 		return

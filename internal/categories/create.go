@@ -167,7 +167,7 @@ func scanCategory(row *sql.Row, item *category) error {
 
 func validImageURL(value string) bool {
 	if strings.HasPrefix(value, "data:") {
-		_, _, ok := decodeCategoryImage(value)
+		_, _, ok := DecodeImage(value)
 		return ok
 	}
 	if len(value) > 2048 || strings.Contains(value, "\\") {
