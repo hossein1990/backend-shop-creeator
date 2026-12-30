@@ -40,7 +40,29 @@ psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/00
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000015_product_soft_delete.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000016_shipping_methods.up.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000017_shipping_icon_uploads.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000018_homepage.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000019_product_special_offer.up.sql
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/000020_storefront_seo.up.sql
 ```
+
+## Homepage
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/admin/homepage` | Read draft and published layouts. |
+| `PUT /api/admin/homepage/draft` | Replace the draft with a body containing a `sections` array. |
+| `POST /api/admin/homepage/publish` | Validate and publish the current draft. |
+| `POST /api/admin/homepage/media` | Upload a PNG or JPEG data URL in the `image` property. |
+| `GET /api/homepage` | Read the published sections and publication timestamp. |
+| `GET /api/homepage/media/{id}` | Read an uploaded image for storefront display or preview. |
+
+Sections use `id`, `type`, `version`, `enabled`, and `settings`. The
+`hero_slider` version 1 takes a `settings.slides` array. Each slide uses
+`id`, `enabled`, `desktop_image_id`, optional `mobile_image_id`, `alt`,
+and an optional `link`. Links use `type` plus `target_id` for `product`
+or `category`, or `url` for `url` links. Array order controls display order.
+The public layout excludes disabled sections and slides. Uploaded media URLs
+are public so the same image can render in the editor preview and storefront.
 
 The `stores` table identifies each shop in the platform. Future shop-owned
 tables will carry a `store_id`, and relationships between shop-owned rows

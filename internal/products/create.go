@@ -24,6 +24,8 @@ type variantInput struct {
 }
 
 type productInput struct {
+	SizeGuide     *sizeGuide          `json:"size_guide"`
+	SpecialOffer  bool                `json:"is_special_offer"`
 	Images        []productImageInput `json:"images"`
 	CopySource    *int64              `json:"copy_source_id"`
 	Code          string              `json:"code"`
@@ -73,6 +75,11 @@ func create(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		invalid("invalid_product")
 		return
 	}
+	guide, err := normalizeSizeGuide(input.SizeGuide)
+	if err != nil {
+		invalid("invalid_size_guide")
+		return
+	}
 	ctx := r.Context()
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -106,9 +113,9 @@ func create(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 	var id int64
-	err = tx.QueryRowContext(ctx, `INSERT INTO products (name,slug,description,status,brand_id,sale_price_amount,related_product_ids,code,discount_value,discount_type)
-		VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING id`, input.Name, input.Slug, input.Description, input.Status, input.Brand, input.Sale, string(related),
-		input.Code, input.DiscountValue, input.DiscountType).Scan(&id)
+	err = tx.QueryRowContext(ctx, `INSERT INTO products (name,slug,description,status,brand_id,sale_price_amount,related_product_ids,code,discount_value,discount_type,is_special_offer,size_guide)
+		VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,NULLIF($12::jsonb,'null'::jsonb)) RETURNING id`, input.Name, input.Slug, input.Description, input.Status, input.Brand, input.Sale, string(related),
+		input.Code, input.DiscountValue, input.DiscountType, input.SpecialOffer, string(guide)).Scan(&id)
 	if err != nil {
 		writeCreateError(w, err)
 		return

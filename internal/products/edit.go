@@ -1,6 +1,7 @@
 package products
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,8 @@ import (
 )
 
 type productEdit struct {
+	SizeGuide         json.RawMessage      `json:"size_guide,omitempty"`
+	SpecialOffer      *bool                `json:"is_special_offer,omitempty"`
 	Images            *[]productImageInput `json:"images,omitempty"`
 	Code              *string              `json:"code,omitempty"`
 	DiscountValue     *int64               `json:"discount_value,omitempty"`
@@ -95,7 +98,7 @@ func editProduct(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var images []byte
 	if r.Method == http.MethodGet {
 		var variants, brand, categories, related []byte
-		err = db.QueryRowContext(ctx, `SELECT p.name,p.slug,p.description,p.status,p.sale_price_amount,p.code,p.discount_value,p.discount_type,
+		err = db.QueryRowContext(ctx, `SELECT p.name,p.slug,p.description,p.status,p.sale_price_amount,p.code,p.discount_value,p.discount_type,p.is_special_offer,COALESCE(p.size_guide,'null'::jsonb),
 			COALESCE(to_jsonb(p.brand_id),'null'::jsonb), COALESCE((SELECT jsonb_agg(category_id ORDER BY category_id)
 				FROM product_category_assignments WHERE product_id=p.id),'[]'::jsonb),
 			COALESCE((SELECT jsonb_agg(related.id ORDER BY requested.position)
@@ -116,7 +119,7 @@ func editProduct(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 				WHERE i.product_id=p.id),'[]'::jsonb)
 			FROM products p WHERE p.id=$1 AND p.deleted_at IS NULL`, id).
 			Scan(&product.Name, &product.Slug, &product.Description, &product.Status, &product.Sale,
-				&product.Code, &product.DiscountValue, &product.DiscountType, &brand, &categories, &related, &variants, &images)
+				&product.Code, &product.DiscountValue, &product.DiscountType, &product.SpecialOffer, &product.SizeGuide, &brand, &categories, &related, &variants, &images)
 		product.Brand = brand
 		if err == nil {
 			err = json.Unmarshal(variants, &product.Variants)
@@ -133,6 +136,20 @@ func editProduct(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		if decoder.Decode(&product) != nil || !errors.Is(decoder.Decode(new(json.RawMessage)), io.EOF) {
 			respond(w, http.StatusBadRequest, map[string]string{"error": "invalid_product"})
 			return
+		}
+		if product.SizeGuide != nil {
+			var guide *sizeGuide
+			decoder := json.NewDecoder(bytes.NewReader(product.SizeGuide))
+			decoder.DisallowUnknownFields()
+			if decoder.Decode(&guide) != nil {
+				respond(w, http.StatusBadRequest, map[string]string{"error": "invalid_size_guide"})
+				return
+			}
+			product.SizeGuide, err = normalizeSizeGuide(guide)
+			if err != nil {
+				respond(w, http.StatusBadRequest, map[string]string{"error": "invalid_size_guide"})
+				return
+			}
 		}
 		product.Name = strings.TrimSpace(product.Name)
 		product.Slug = strings.ToLower(strings.TrimSpace(product.Slug))
@@ -333,15 +350,21 @@ func saveProductEdit(w http.ResponseWriter, r *http.Request, db *sql.DB, id int6
 		}
 	}
 	var updated int64
+	var guide *string
+	if product.SizeGuide != nil {
+		encoded := string(product.SizeGuide)
+		guide = &encoded
+	}
 	err = tx.QueryRowContext(ctx, `UPDATE products p SET name=$2,slug=$3,description=$4,status=$5,sale_price_amount=$6,updated_at=now(),
 		code=COALESCE($7,p.code),discount_value=COALESCE($8,p.discount_value),discount_type=COALESCE($9,p.discount_type),
+		is_special_offer=COALESCE($10,p.is_special_offer), size_guide=NULLIF(COALESCE($11::jsonb,p.size_guide),'null'::jsonb),
 		attribute_id=(SELECT string_agg(a.attribute_id::text, ',' ORDER BY a.attribute_id)
 			FROM (SELECT DISTINCT vv.attribute_id FROM product_variant_values vv
 			JOIN product_variants v ON v.id=vv.variant_id WHERE v.product_id=p.id) a)
 		WHERE p.id=$1 AND NOT EXISTS (SELECT 1 FROM product_variants v
 			WHERE v.product_id=p.id AND v.sale_price_amount IS NULL AND v.price_amount <= $6::bigint)
 		RETURNING p.id`, id, product.Name, product.Slug, product.Description, product.Status, product.Sale,
-		product.Code, product.DiscountValue, product.DiscountType).Scan(&updated)
+		product.Code, product.DiscountValue, product.DiscountType, product.SpecialOffer, guide).Scan(&updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		respond(w, http.StatusBadRequest, map[string]string{"error": "invalid_sale_price"})
 		return

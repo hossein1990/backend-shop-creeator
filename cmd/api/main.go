@@ -13,8 +13,11 @@ import (
 	"avin-style/backend/internal/categories"
 	"avin-style/backend/internal/database"
 	"avin-style/backend/internal/health"
+	"avin-style/backend/internal/homepage"
 	"avin-style/backend/internal/products"
+	"avin-style/backend/internal/seo"
 	"avin-style/backend/internal/shipping"
+	"avin-style/backend/internal/storefrontsettings"
 	"avin-style/backend/internal/users"
 )
 
@@ -46,8 +49,11 @@ func run() error {
 	brands.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 	categories.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 	health.RegisterRoutes(mux, db)
+	homepage.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 	products.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 	shipping.RegisterRoutes(mux, db, userRepository.RequireAdmin)
+	seo.RegisterRoutes(mux, db, userRepository.RequireAdmin)
+	storefrontsettings.RegisterRoutes(mux, db, userRepository.RequireAdmin)
 
 	server := &http.Server{
 		Addr:              addr,

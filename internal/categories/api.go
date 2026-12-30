@@ -6,6 +6,9 @@ import (
 )
 
 func RegisterRoutes(mux *http.ServeMux, db *sql.DB, requireAdmin func(http.HandlerFunc) http.HandlerFunc) {
+	mux.HandleFunc("GET /api/categories", func(w http.ResponseWriter, req *http.Request) {
+		list(db, w, req)
+	})
 	mux.HandleFunc("GET /api/category-images/{id}", func(w http.ResponseWriter, req *http.Request) {
 		serveCategoryImage(db, w, req)
 	})
