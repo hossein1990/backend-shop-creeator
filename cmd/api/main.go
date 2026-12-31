@@ -35,6 +35,11 @@ func run() error {
 		return err
 	}
 	defer db.Close()
+	migrationCtx, stopMigration := context.WithTimeout(context.Background(), 5*time.Second)
+	defer stopMigration()
+	if err := storefrontsettings.EnsureMenuTitles(migrationCtx, db); err != nil {
+		return err
+	}
 
 	addr := os.Getenv("API_ADDR")
 	if addr == "" {
